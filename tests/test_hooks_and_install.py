@@ -777,6 +777,53 @@ class Uninstall(unittest.TestCase):
         self.assertFalse(os.path.exists(vault_settings))           # ECX made it and nothing else is in it
         self.assertFalse(os.path.exists(os.path.join(home, ".codex", "hooks.json")))
 
+    def test_uninstall_removes_the_agent_sync_config_and_an_empty_ecx_folder(self):
+        home = tempfile.mkdtemp()
+        vault = os.path.join(home, "my vault")
+        env = {**os.environ, "HOME": home, "USERPROFILE": home}
+        config = os.path.join(home, ".agent-sync", "config.json")
+        mail = os.path.join(home, ".agent-sync", "mail.jsonl")
+        subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "install.py"), "--vault", vault, "--name", "Ada"],
+                       env=env, check=True, capture_output=True)
+        self.assertTrue(os.path.exists(config))
+        with open(mail, "w") as f:
+            f.write("{}\n")
+        os.makedirs(os.path.join(home, ".ecx"), exist_ok=True)
+        subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "uninstall.py"), "--vault", vault],
+                       env=env, check=True, capture_output=True)
+        self.assertFalse(os.path.exists(config))
+        self.assertFalse(os.path.exists(config + ".ecx-new"))
+        self.assertTrue(os.path.isfile(mail))                        # your agent mail stays
+        self.assertFalse(os.path.exists(os.path.join(home, ".ecx")))
+
+    def test_uninstall_keeps_another_vaults_config_your_own_keys_and_the_guard_log(self):
+        home = tempfile.mkdtemp()
+        vault = os.path.join(home, "my vault")
+        env = {**os.environ, "HOME": home, "USERPROFILE": home}
+        config = os.path.join(home, ".agent-sync", "config.json")
+        install = [sys.executable, os.path.join(ROOT, "scripts", "install.py"), "--name", "Ada", "--vault"]
+        uninstall = [sys.executable, os.path.join(ROOT, "scripts", "uninstall.py"), "--vault"]
+        subprocess.run(install + [vault], env=env, check=True, capture_output=True)
+        with open(config) as f:
+            cfg = json.load(f)
+        cfg["telegram_chat_id"] = "42"                                     # added after install
+        with open(config, "w") as f:
+            json.dump(cfg, f)
+        log = os.path.join(home, ".ecx", "guard.jsonl")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "w") as f:
+            f.write("{}\n")
+        other = os.path.join(home, "other vault")
+        os.makedirs(other)
+        subprocess.run(uninstall + [other], env=env, check=True, capture_output=True)
+        with open(config) as f:
+            self.assertEqual(json.load(f)["vault"], os.path.realpath(vault))   # that install is still there
+        subprocess.run(uninstall + [vault], env=env, check=True, capture_output=True)
+        with open(config) as f:
+            self.assertEqual(json.load(f), {"telegram_chat_id": "42"})
+        self.assertFalse(os.path.exists(config + ".ecx-new"))
+        self.assertTrue(os.path.isfile(log))
+
 
 @unittest.skipIf(os.name == "nt", "the link is made on macOS and Linux only")
 class CommandOnPath(unittest.TestCase):
@@ -806,11 +853,19 @@ class CommandOnPath(unittest.TestCase):
         with open(self.link, "w") as f:
             f.write("#!/bin/sh\necho mine\n")
         out = self.script("install.py", "--name", "Ada")
-        self.assertIn("is not ECX's, left as is", out)
+        self.assertIn("~/.local/bin/ecx already exists, left as is", out)
         self.assertNotIn("any time: ecx doctor", out)
         self.script("uninstall.py")
         with open(self.link) as f:
             self.assertEqual(f.read(), "#!/bin/sh\necho mine\n")
+
+    def test_unrelated_broken_link_stays(self):
+        target = os.path.join(self.home, "another-tool")
+        os.symlink(target, self.link)
+        self.script("install.py", "--name", "Ada")
+        self.assertEqual(os.readlink(self.link), target)
+        self.script("uninstall.py")
+        self.assertEqual(os.readlink(self.link), target)
 
     def test_no_link_when_local_bin_is_not_on_path(self):
         self.env["PATH"] = os.environ.get("PATH", "")

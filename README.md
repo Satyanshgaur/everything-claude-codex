@@ -148,11 +148,11 @@ Advanced search installs its packages while you wait (a few minutes), then build
 Then check it and start:
 
 ```bash
-ecx doctor   # every part, with the exact fix for anything broken
-ecx --version
+~/ecx/bin/ecx doctor        # every part, with the exact fix for anything broken
+~/ecx/bin/ecx --version
 ```
 
-On macOS and Linux the installer links `ecx` into `~/.local/bin` when that folder is on your `PATH`. Otherwise type the full path, `~/ecx/bin/ecx`.
+On macOS and Linux, if the installer linked `ecx` into `~/.local/bin` on your `PATH`, you can also run `ecx doctor` and `ecx --version` from any folder.
 
 Open Claude Code in your vault and type `/ecx:boot`. To see two agents share a fact end to end, follow [your first handoff](docs/first-handoff.md). Something off? [Troubleshooting](docs/troubleshooting.md).
 
@@ -198,7 +198,6 @@ Run `python agent-sync/sync.py watchdog on` to start a per-user Windows task at 
 
 **Known limits**
 - The Cline bridge needs a POSIX shell, so `--with-cline` is refused on Windows.
-- Phone sync (`--with-phone`) copies your session summaries and Claude's memory into the vault repo with `rsync`, which Git for Windows doesn't include. Without it, your notes still sync, but those two folders don't.
 - Hooks start Git Bash and Python on every call, which takes about 0.25 s on Windows.
 
 Anything else not working on Windows? [Open an issue](https://github.com/saksham10arora-dotcom/ecx/issues/new/choose).

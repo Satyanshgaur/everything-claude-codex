@@ -147,11 +147,11 @@ cd ~/ecx && ./install.sh
 然后检查配置并开始使用：
 
 ```bash
-ecx doctor   # every part, with the exact fix for anything broken
-ecx --version
+~/ecx/bin/ecx doctor        # every part, with the exact fix for anything broken
+~/ecx/bin/ecx --version
 ```
 
-在 macOS 和 Linux 上，如果 `~/.local/bin` 在你的 `PATH` 中，安装程序会把 `ecx` 链接到那里。否则请输入完整路径 `~/ecx/bin/ecx`。
+在 macOS 和 Linux 上，如果安装程序已在 `PATH` 中的 `~/.local/bin` 目录创建了 `ecx` 链接，你也可以在任何目录直接运行 `ecx doctor` 和 `ecx --version`。
 
 在你的 vault 目录中打开 Claude Code 并输入 `/ecx:boot`。若想端到端体验两个 Agent 如何共享信息，请参考[首次交接指南](docs/first-handoff.md)。遇到问题？请参阅[故障排查](docs/troubleshooting.md)。
 
@@ -197,7 +197,6 @@ cd ~/ecx && ./install.sh
 
 **已知限制**
 - Cline 桥接需要 POSIX shell，因此在 Windows 上会拒绝 `--with-cline`。
-- 手机同步（`--with-phone`）使用 `rsync` 将会话摘要和 Claude 的记忆复制到 vault 仓库，而 Git for Windows 不包含 `rsync`。没有它时笔记仍会同步，但这两个目录不会。
 - Hooks 每次调用都会启动 Git Bash 和 Python，在 Windows 上大约需要 0.25 秒。
 
 在 Windows 上遇到其他问题？[提交 Issue](https://github.com/saksham10arora-dotcom/ecx/issues/new/choose)。
