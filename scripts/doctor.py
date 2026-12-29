@@ -284,8 +284,11 @@ def run(vault, quick=False):
     else:
         check(True, "no retired hooks or links left from older versions")
 
+    if sys.platform.startswith("linux") and os.path.exists(os.path.join(HOME, ".config", "systemd", "user", "ecx-wake.service")):
+        watchdog_checks()
+
     print("Phone vault")
-    remote = subprocess.run([git, "-C", vault, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip() if git else ""
+    remote =subprocess.run([git, "-C", vault, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip() if git else ""
     if not remote:
         warn("no GitHub remote", "optional: push the vault to a PRIVATE repo, then install with --with-phone")
     else:
@@ -321,6 +324,30 @@ def run(vault, quick=False):
             check(branch == "master", "vault is on master (phone sync only runs there)",
                   f"the vault is on {branch or 'no branch'}: rename it with `git branch -m master` in the vault, push "
                   "master, and make it the default branch on GitHub")
+
+
+def watchdog_checks():
+    """Linux, once `watchdog on` wrote its unit: is the systemd user service running, and does it outlive a logout?"""
+    print("Agent mail watchdog")
+    systemctl, loginctl = which("systemctl"), which("loginctl")
+    state = subprocess.run([systemctl, "--user", "is-active", "ecx-wake"], capture_output=True,
+                           text=True).stdout.strip() if systemctl else ""
+    if not state:   # no systemd user session: the unit is written, but nothing runs it
+        try:
+            cron = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+        except OSError:
+            cron = ""
+        check("watchdog check" in cron, "watchdog runs from cron (no systemd user session)",
+              "add the cron line from docs/linux-wsl.md, or turn on systemd (WSL: systemd=true in /etc/wsl.conf)")
+        return
+    on = ecx_inventory.pasteable(PYTHON, os.path.join(ECX, "agent-sync", "sync.py"), "watchdog", "on")
+    check(state == "active", "watchdog running (systemd: ecx-wake)",
+          f"run {on}. If it stops again, read: journalctl --user -u ecx-wake")
+    linger = subprocess.run([loginctl, "show-user", str(os.getuid()), "--property=Linger", "--value"],
+                            capture_output=True, text=True).stdout.strip() if loginctl else ""
+    if linger == "no":
+        warn("watchdog stops when you log out (lingering is off)", "optional: run loginctl enable-linger, "
+             "so it keeps running after you log out or close SSH, and starts at boot")
 
 
 def advanced_checks(vault, search, quick):

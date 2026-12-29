@@ -70,6 +70,14 @@ Start with doctor. It checks every part and prints the exact fix for anything th
 | `no retired hooks or links left from older versions` | Nothing from an older ECX is left behind | Nothing to do |
 | `retired hooks or links from an older ECX remain` | An older install added hooks, vault search servers or skill links for parts ECX no longer ships (vault search, nightly jobs, the AI-tell guard, inbox nudge, session archive, read auto-allow, the personal OS pack), and they still point at files that are gone | Re-run `./install.sh --vault <same vault>`. Every install takes them out and prints each removal; nothing else is changed |
 
+## Agent mail watchdog (Linux, only after `watchdog on`)
+
+| Doctor line | Meaning | Fix |
+|---|---|---|
+| `watchdog running (systemd: ecx-wake)` | The `ecx-wake` user service is stopped or failed, so no agent is woken to answer its mail | Run `python3 ~/ecx/agent-sync/sync.py watchdog on`. If it stops again, read `journalctl --user -u ecx-wake` |
+| `watchdog stops when you log out (lingering is off)` | systemd stops your user services when your last session ends, the watchdog included, even if your agents keep running in tmux or over SSH. It starts again at your next login | Optional: run `loginctl enable-linger` (some systems ask for your password). It keeps running after you log out and starts at boot. `loginctl disable-linger` undoes it |
+| `watchdog runs from cron (no systemd user session)` | The service file is there, but there is no systemd user session to run it, and no cron line either | Add the cron line from the [Linux and WSL guide](linux-wsl.md), or turn on systemd (in WSL, `systemd=true` in `/etc/wsl.conf`) |
+
 ## Phone vault (optional)
 
 | Doctor line | Meaning | Fix |

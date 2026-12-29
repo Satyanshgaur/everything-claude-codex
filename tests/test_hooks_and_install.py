@@ -953,6 +953,46 @@ class DoctorJson(unittest.TestCase):
         self.assertNotIn("ECX doctor", result.stdout)
 
 
+@unittest.skipUnless(sys.platform.startswith("linux"), "the watchdog is a systemd user service on Linux only")
+class DoctorWatchdog(unittest.TestCase):
+    """doctor checks the watchdog once `watchdog on` wrote its unit, with fake systemctl, loginctl and crontab."""
+
+    def doctor(self, active="active", linger="yes", cron="", unit=True):
+        home = tempfile.mkdtemp()
+        if unit:
+            os.makedirs(os.path.join(home, ".config", "systemd", "user"))
+            open(os.path.join(home, ".config", "systemd", "user", "ecx-wake.service"), "w").close()
+        bindir = os.path.join(home, "bin")
+        os.makedirs(bindir)
+        for name, out in (("systemctl", active), ("loginctl", linger), ("crontab", cron)):
+            with open(os.path.join(bindir, name), "w") as f:
+                f.write(f"#!/bin/sh\nprintf '%s' {shlex.quote(out)}\n")
+            os.chmod(os.path.join(bindir, name), 0o755)
+        env = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": bindir + os.pathsep + os.environ["PATH"]}
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "doctor.py"), "--vault",
+                              os.path.join(home, "vault"), "--json"], env=env, capture_output=True, text=True)
+        return {c["name"]: c for c in json.loads(out.stdout)["checks"]}
+
+    def test_no_watchdog_checks_until_it_is_turned_on(self):
+        self.assertFalse([n for n in self.doctor(unit=False) if "watchdog" in n])
+
+    def test_running_and_lingering(self):
+        checks = self.doctor()
+        self.assertTrue(checks["watchdog running (systemd: ecx-wake)"]["ok"])
+        self.assertNotIn("watchdog stops when you log out (lingering is off)", checks)
+
+    def test_stopped_and_not_lingering(self):
+        checks = self.doctor(active="failed\n", linger="no\n")
+        self.assertFalse(checks["watchdog running (systemd: ecx-wake)"]["ok"])
+        self.assertIn("watchdog on", checks["watchdog running (systemd: ecx-wake)"]["fix"])
+        self.assertIsNone(checks["watchdog stops when you log out (lingering is off)"]["ok"])
+
+    def test_without_a_systemd_user_session_cron_runs_it(self):
+        name = "watchdog runs from cron (no systemd user session)"
+        self.assertFalse(self.doctor(active="")[name]["ok"])
+        line = '* * * * * /usr/bin/python3 "$HOME/ecx/agent-sync/sync.py" watchdog check\n'
+        self.assertTrue(self.doctor(active="", cron=line)[name]["ok"])
+
 
 class UpdateHot(unittest.TestCase):
     """PostCompact hook that writes the compaction summary into hot.md."""
