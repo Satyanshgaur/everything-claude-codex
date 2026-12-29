@@ -84,6 +84,20 @@ class Preflight(unittest.TestCase):
         self.assertIn("this is Node.js 20", checks["Node.js too old: qmd needs 22 or newer"]["note"])
         self.assertNotIn("npm", next((ln for ln in out.splitlines() if "apt install" in ln), ""))
 
+    def test_npm_without_a_working_node_is_a_warning(self):
+        name = "Node.js not found or not working: qmd needs 22 or newer"
+        ok, out, checks = self.preflight(["git", "bash", "npm", "gh", "notify-send", "crontab"])
+        self.assertTrue(ok, out)   # the base install doesn't need it
+        self.assertIsNone(checks[name]["ok"])
+        self.assertNotIn("npm and Node.js 22 or newer, for qmd", checks)
+        self.assertNotIn("Everything ECX uses is here", out)
+        self.assertIn("nodejs", next((ln for ln in out.splitlines() if "apt install" in ln), "").split())
+        ok, out, checks = self.preflight(["git", "bash", "npm", "node"], node="unknown")   # `node --version` is no use
+        self.assertTrue(ok, out)
+        self.assertIsNone(checks[name]["ok"])
+        command = next((ln for ln in out.splitlines() if "apt install" in ln), "")
+        self.assertNotIn("nodejs", command.split())   # node is there: installing it again won't help
+
     def test_everything_there(self):
         ok, out, checks = self.preflight(["git", "bash", "npm", "node", "gh", "notify-send", "crontab"], node=22)
         self.assertTrue(ok)

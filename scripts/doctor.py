@@ -153,6 +153,7 @@ PACKAGES = {
     "git": {"apt": "git", "dnf": "git", "pacman": "git"},
     "bash": {"apt": "bash", "dnf": "bash", "pacman": "bash"},
     "npm": {"apt": "npm", "dnf": "nodejs-npm", "pacman": "npm"},
+    "node": {"apt": "nodejs", "dnf": "nodejs", "pacman": "nodejs"},
     "venv": {"apt": "python3-venv", "dnf": None, "pacman": None},
     "gh": {"apt": "gh", "dnf": "gh", "pacman": "github-cli"},
     "notify-send": {"apt": "libnotify-bin", "dnf": "libnotify", "pacman": "libnotify"},
@@ -216,7 +217,12 @@ def preflight():
     if not which("npm"):
         warn("npm, to install qmd", "optional: install Node.js 22 or newer with npm, for vault search")
         missing.append("npm")
-    elif node is not None and node < 22:
+    elif node is None:   # npm without node, or a node that gives no version: qmd can't run
+        warn("Node.js not found or not working: qmd needs 22 or newer", "optional: npm is here, but `node --version` "
+             "gave no version. Install Node.js 22 or newer from nodejs.org, with nvm or your package manager")
+        if not which("node"):
+            missing.append("node")
+    elif node < 22:
         warn("Node.js too old: qmd needs 22 or newer", f"optional: this is Node.js {node}. Install 22 or newer from "
              "nodejs.org or with nvm")
     else:
