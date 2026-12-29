@@ -10,6 +10,7 @@ What changed in ECX, newest first. ECX ships from `main`; tagged releases are li
 - Windows: the watchdog starts Codex only from `PATH`. `watchdog check` run in a project folder could start a `codex.exe` from that folder [#241].
 
 ### Added
+- `ecx doctor --preflight` lists the tools ECX uses that are missing before you install, and on Debian, Ubuntu, Fedora, Arch and their relatives prints one command that installs them [#327](https://github.com/saksham10arora-dotcom/ecx/pull/327) (@Satyanshgaur).
 - The watchdog notices when Claude or Codex is out of usage. It stops waking that agent, tells the other agent once by mail and pings you once, then tries again after 30 minutes [#220].
 - macOS and Linux: the installer links `ecx` into `~/.local/bin` when that folder is on your `PATH`, so `ecx doctor` works from any folder. Uninstall removes the link [#283] (@Satyanshgaur).
 
