@@ -337,7 +337,8 @@ def watchdog_checks():
             cron = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
         except OSError:
             cron = ""
-        check("watchdog check" in cron, "watchdog runs from cron (no systemd user session)",
+        jobs = [line for line in cron.splitlines() if not line.lstrip().startswith("#")]   # a commented job doesn't run
+        check(any("watchdog check" in line for line in jobs), "watchdog runs from cron (no systemd user session)",
               "add the cron line from docs/linux-wsl.md, or turn on systemd (WSL: systemd=true in /etc/wsl.conf)")
         return
     on = ecx_inventory.pasteable(PYTHON, os.path.join(ECX, "agent-sync", "sync.py"), "watchdog", "on")

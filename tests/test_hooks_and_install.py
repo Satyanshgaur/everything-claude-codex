@@ -992,6 +992,8 @@ class DoctorWatchdog(unittest.TestCase):
         self.assertFalse(self.doctor(active="")[name]["ok"])
         line = '* * * * * /usr/bin/python3 "$HOME/ecx/agent-sync/sync.py" watchdog check\n'
         self.assertTrue(self.doctor(active="", cron=line)[name]["ok"])
+        self.assertFalse(self.doctor(active="", cron="#" + line + "  # " + line)[name]["ok"])   # turned off
+        self.assertTrue(self.doctor(active="", cron="  #" + line + line)[name]["ok"])
 
 
 class UpdateHot(unittest.TestCase):
