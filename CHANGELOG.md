@@ -10,9 +10,11 @@ What changed in ECX, newest first. ECX ships from `main`; tagged releases are li
 - Windows: the watchdog starts Codex only from `PATH`. `watchdog check` run in a project folder could start a `codex.exe` from that folder [#241].
 
 ### Added
+- `ecx doctor --preflight` lists the tools ECX uses that are missing before you install, and on Debian, Ubuntu, Fedora, Arch and their relatives prints one command that installs them [#327](https://github.com/saksham10arora-dotcom/ecx/pull/327) (@Satyanshgaur).
 - The watchdog notices when Claude or Codex is out of usage. It stops waking that agent, tells the other agent once by mail and pings you once, then tries again after 30 minutes [#220].
 - macOS and Linux: the installer links `ecx` into `~/.local/bin` when that folder is on your `PATH`, so `ecx doctor` works from any folder. Uninstall removes the link [#283] (@Satyanshgaur).
 - Linux: doctor checks that the watchdog is running, warns that systemd stops it at logout unless lingering is on, and without a systemd user session checks for its cron line [#323] (@Satyanshgaur).
+- WSL: the installer warns when the vault or the ECX folder is on a Windows drive (`/mnt/c` and so on), where file permissions and skill links may not work [#325] (@drdixit).
 
 ### Removed
 - ECX no longer installs a Gemini CLI bridge, because Google retired Gemini CLI on 18 June 2026. `--with-gemini` is ignored with a note pointing to `--with-agy`, and installing removes the Gemini CLI hook an older ECX added.
@@ -406,3 +408,4 @@ The first tagged release. [Release notes](https://github.com/saksham10arora-dotc
 [#282]: https://github.com/saksham10arora-dotcom/ecx/pull/282
 [#283]: https://github.com/saksham10arora-dotcom/ecx/pull/283
 [#323]: https://github.com/saksham10arora-dotcom/ecx/pull/323
+[#325]: https://github.com/saksham10arora-dotcom/ecx/issues/325

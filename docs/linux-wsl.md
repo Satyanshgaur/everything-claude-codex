@@ -34,6 +34,12 @@ python3 --version
 git --version
 ```
 
+To see everything else ECX can use (npm for search, `python3-venv` for advanced search, `gh` for phone sync, `notify-send`, cron), run preflight from the ECX folder after cloning it. It changes nothing and ends with one install command for your distribution:
+
+```bash
+~/ecx/bin/ecx doctor --preflight
+```
+
 ## Install
 
 In a Linux terminal (including your WSL distribution), clone ECX and run the installer:
